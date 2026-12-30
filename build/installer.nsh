@@ -60,6 +60,48 @@
     ${EndIf}
     Abort ; shows no page
   FunctionEnd
+
+  ; Lets the user choose the shortcuts. When reinstalling, offers the ones they have now.
+  Var desktopBox
+  Var menuBox
+  Var wantDesktop
+  Var wantMenu
+  Page custom shortcutsPage shortcutsLeave
+
+  Function shortcutsPage
+    ${If} ${isUpdated}
+      Abort
+    ${EndIf}
+    ${If} $wantDesktop == ""
+      StrCpy $wantDesktop ${BST_CHECKED}
+      StrCpy $wantMenu ${BST_CHECKED}
+      ${If} $perUserInstallationFolder != ""
+        ${IfNot} ${FileExists} "$DESKTOP\${SHORTCUT_NAME}.lnk"
+          StrCpy $wantDesktop ${BST_UNCHECKED}
+        ${EndIf}
+        ${IfNot} ${FileExists} "$SMPROGRAMS\${SHORTCUT_NAME}.lnk"
+          StrCpy $wantMenu ${BST_UNCHECKED}
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
+    !insertmacro MUI_HEADER_TEXT "$(shortcutsTitle)" "$(shortcutsSubtitle)"
+    nsDialogs::Create 1018
+    Pop $0
+    ${NSD_CreateCheckbox} 0 0 100% 12u "$(shortcutsDesktop)"
+    Pop $desktopBox
+    ${NSD_SetState} $desktopBox $wantDesktop
+    ${NSD_CreateCheckbox} 0 18u 100% 12u "$(shortcutsMenu)"
+    Pop $menuBox
+    ${NSD_SetState} $menuBox $wantMenu
+    ${NSD_CreateLabel} 0 42u 100% 30u "$(shortcutsNote)"
+    Pop $0
+    nsDialogs::Show
+  FunctionEnd
+
+  Function shortcutsLeave
+    ${NSD_GetState} $desktopBox $wantDesktop
+    ${NSD_GetState} $menuBox $wantMenu
+  FunctionEnd
 !macroend
 
 ; On uninstall (not on update), removes the start with Windows entry.
@@ -84,14 +126,44 @@
     LangString folderText ${LANG_SPANISHINTERNATIONAL} "Elige dónde instalar PopChat Overlay o deja la carpeta que aparece. Si la que eliges ya tiene archivos, se creará dentro una carpeta para el programa.$\r$\nNo sirven «Archivos de programa» ni la carpeta de Windows: piden administrador."
     LangString finishTitle ${LANG_ENGLISH} "PopChat Overlay is installed"
     LangString finishTitle ${LANG_SPANISHINTERNATIONAL} "PopChat Overlay está instalado"
-    LangString finishText ${LANG_ENGLISH} "It was installed in this folder:$\r$\n$INSTDIR$\r$\n$\r$\nThere are shortcuts on the desktop and in the Start menu."
-    LangString finishText ${LANG_SPANISHINTERNATIONAL} "Se instaló en esta carpeta:$\r$\n$INSTDIR$\r$\n$\r$\nTienes accesos directos en el escritorio y en el menú Inicio."
+    LangString finishText ${LANG_ENGLISH} "It was installed in this folder:$\r$\n$INSTDIR$\r$\n$\r$\nYou can always open it with “${APP_EXECUTABLE_FILENAME}”, in that folder."
+    LangString finishText ${LANG_SPANISHINTERNATIONAL} "Se instaló en esta carpeta:$\r$\n$INSTDIR$\r$\n$\r$\nSiempre puedes abrirlo con «${APP_EXECUTABLE_FILENAME}», en esa carpeta."
+    LangString shortcutsTitle ${LANG_ENGLISH} "Shortcuts"
+    LangString shortcutsTitle ${LANG_SPANISHINTERNATIONAL} "Accesos directos"
+    LangString shortcutsSubtitle ${LANG_ENGLISH} "Choose where to add PopChat Overlay."
+    LangString shortcutsSubtitle ${LANG_SPANISHINTERNATIONAL} "Elige dónde añadir PopChat Overlay."
+    LangString shortcutsDesktop ${LANG_ENGLISH} "Add to the desktop"
+    LangString shortcutsDesktop ${LANG_SPANISHINTERNATIONAL} "Añadir al escritorio"
+    LangString shortcutsMenu ${LANG_ENGLISH} "Add to the Start menu"
+    LangString shortcutsMenu ${LANG_SPANISHINTERNATIONAL} "Añadir al menú Inicio"
+    LangString shortcutsNote ${LANG_ENGLISH} "You can also open the program from its folder, with “${APP_EXECUTABLE_FILENAME}”."
+    LangString shortcutsNote ${LANG_SPANISHINTERNATIONAL} "También puedes abrir el programa desde su carpeta, con «${APP_EXECUTABLE_FILENAME}»."
   !endif
+!macroend
+
+; Leaves only the chosen shortcut: electron-builder may have created it or kept an old one.
+!macro applyShortcut wanted link
+  ${if} ${wanted} == ${BST_CHECKED}
+    ${ifNot} ${FileExists} "${link}"
+      CreateShortCut "${link}" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+      ClearErrors
+      WinShell::SetLnkAUMI "${link}" "${APP_ID}"
+    ${endIf}
+  ${elseIf} ${FileExists} "${link}"
+    WinShell::UninstShortcut "${link}"
+    Delete "${link}"
+  ${endIf}
 !macroend
 
 ; Tells the program which language was chosen. Silent updates keep the one set in the program.
 !macro customInstall
   WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "Language" $LANGUAGE
+  ; Empty when the page was not shown (updates): the shortcuts stay as they are.
+  ${if} $wantDesktop != ""
+    !insertmacro applyShortcut $wantDesktop "$newDesktopLink"
+    !insertmacro applyShortcut $wantMenu "$newStartMenuLink"
+    StrCpy $launchLink "$appExe"
+  ${endIf}
   ${ifNot} ${Silent}
     StrCpy $1 "en"
     ${if} $LANGUAGE == ${LANG_SPANISHINTERNATIONAL}

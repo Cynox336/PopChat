@@ -18,7 +18,9 @@ Shows your Twitch chat in OBS and over your game when someone redeems a channel 
 ## Installation
 
 1. Download `PopChat-Overlay-Instalador` from [Releases](https://github.com/Cynox336/PopChat/releases/latest) and open it.
-2. Choose the language and the folder.
+2. Choose the language, the folder, and whether you want shortcuts on the desktop and in the Start menu.
+
+If you delete the shortcuts, you can open the program with `PopChat Overlay.exe`, in the folder where you installed it.
 
 Windows may show “Windows protected your PC” because the installer is not digitally signed. To continue, click **More info** and then **Run anyway**.
 

@@ -18,7 +18,9 @@ Muestra el chat de Twitch en OBS y sobre tu juego cuando alguien canjea una reco
 ## Instalación
 
 1. Descarga `PopChat-Overlay-Instalador` desde [Releases](https://github.com/Cynox336/PopChat/releases/latest) y ábrelo.
-2. Elige el idioma y la carpeta.
+2. Elige el idioma, la carpeta y si quieres accesos directos en el escritorio y en el menú Inicio.
+
+Si borras los accesos directos, puedes abrir el programa con `PopChat Overlay.exe`, en la carpeta donde lo instalaste.
 
 Windows puede mostrar «Windows protegió su PC», porque el instalador no lleva firma digital. Para seguir, pulsa **Más información** y después **Ejecutar de todas formas**.
 

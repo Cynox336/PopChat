@@ -1,7 +1,7 @@
 {
   "name": "popchat-overlay",
   "productName": "PopChat Overlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Muestra el chat de Twitch en OBS y sobre el juego cuando canjean una recompensa",
   "main": "src/main.js",
   "private": true,
