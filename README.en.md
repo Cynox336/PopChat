@@ -5,15 +5,19 @@
 
 # PopChat Overlay
 
-Shows your Twitch chat in OBS and over your game when someone redeems a channel point reward.
+Put your Twitch chat on top of your game. You can use it in two ways:
+
+- **For yourself, always visible:** read the chat while you play, without needing a second monitor or your phone.
+- **With channel points:** the chat appears for a while when someone redeems the reward you choose, on your screen, on stream through OBS, or both.
 
 **[Download for Windows](https://github.com/Cynox336/PopChat/releases/latest)**
 
 ## Requirements
 
 - Windows.
-- A Twitch Affiliate or Partner channel, which channel points require.
-- OBS, if you want to show the chat on stream.
+- A Twitch account.
+- Only for redemptions: an Affiliate or Partner channel, which channel points require.
+- Only to show the chat on stream: OBS.
 
 ## Installation
 
@@ -26,10 +30,22 @@ Windows may show “Windows protected your PC” because the installer is not di
 
 ## Setup (only once)
 
+First, click **Connect to Twitch** and authorize with your channel account. The program does not see your password. Then follow the steps for the way you want to use it.
+
+### Keep the chat always on your screen
+
+1. Check **Show on my monitor** and **Always show chat**.
+2. If you do not want the chat on stream, uncheck **Show in OBS** and leave **Hide chat from screenshots and recordings** checked.
+3. Click **Move or resize** to place it where it does not get in your way.
+
+You do not need to create a reward or use OBS.
+
+### Show the chat when points are redeemed
+
 1. **Create the reward** in the Twitch Creator Dashboard, under Channel Points.
-2. **Click “Connect to Twitch”** in PopChat Overlay and authorize with your channel account. The program does not see your password.
-3. **Choose the reward** from the list.
-4. **In OBS**, add a Browser source with `http://127.0.0.1:4747/overlay` and the size of your canvas (for example, 1920 × 1080). The chat appears in the same place and size as on your screen. Do not move the source in OBS: use “Move or resize” in the program.
+2. **Choose the reward** from the list in the program, and how long the chat stays visible.
+3. **To see it on your screen**, check “Show on my monitor”.
+4. **To show it on stream**, check “Show in OBS”. In OBS, add a Browser source with `http://127.0.0.1:4747/overlay` and the size of your canvas (for example, 1920 × 1080). The chat appears in the same place and size as on your screen. Do not move the source in OBS: use “Move or resize” in the program.
 5. Click **Test**. It does not spend points.
 
 ## Everyday use
@@ -37,7 +53,6 @@ Windows may show “Windows protected your PC” because the installer is not di
 - **OBS:** open it before or after the program; the source connects by itself. The program only needs to be open the first time.
 - **Closing the panel:** the program keeps running next to the Windows clock. To quit, right-click the icon and click “Exit”.
 - **Moving the chat:** click “Move or resize”, drag it or pull an edge, then click “Save”.
-- **Always show chat:** keeps the chat on your screen and in OBS, even without redemptions.
 - **Hiding the chat instantly:** `Ctrl+Shift+H`.
 - **Game mode:** use borderless window. In exclusive fullscreen, the chat may not show over the game.
 - **Chat GIFs:** they appear as text. To see them, check “Show chat GIFs”.
