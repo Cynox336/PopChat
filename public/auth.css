@@ -1,0 +1,4 @@
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #15171c; color: #a9afbb; font: 18px/1.5 "Segoe UI", sans-serif; }
+main { max-width: 30rem; padding: 24px; }
+h1 { margin: 0 0 12px; font: 700 32px/1.2 Bahnschrift, "Segoe UI", sans-serif; color: #ffb52e; text-wrap: balance; }
+p { margin: 0; }

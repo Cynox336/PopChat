@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>PopChat Overlay</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <div class="status" role="status">
+    <strong id="status"></strong>
+    <span id="substatus"></span>
+  </div>
+  <div class="version">
+    <span><span id="version"></span><span id="updatestatus" role="status"></span></span>
+    <button id="checkUpdate" class="link">Buscar actualizaciones</button>
+  </div>
+  <button id="hide">Ocultar ahora</button>
+  <button id="test" class="main">Probar</button>
+</header>
+<div id="update" class="update" role="status" hidden>
+  <p id="updatetext"></p>
+  <button id="installUpdate" class="main">Actualizar</button>
+</div>
+<p id="problem" class="problem" role="alert" hidden></p>
+
+<main>
+  <div class="group">
+  <section>
+    <h2>Cuenta de Twitch</h2>
+    <div id="signin">
+      <div id="setup">
+      <p>Crea una aplicación gratis en la consola de Twitch y pega aquí su Client ID.</p>
+      <ul class="facts">
+        <li>URL de redireccionamiento: <code>http://localhost:4747/auth</code></li>
+        <li>Tipo de cliente: <b>Público</b></li>
+      </ul>
+      <button id="console" class="link">Abrir la consola de Twitch</button>
+      <label>Client ID <input data-key="clientId" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <p id="easy" hidden>Autoriza el programa con la cuenta de tu canal. No verá tu contraseña.</p>
+      <button id="login" class="main">Conectar con Twitch</button>
+      <p id="waiting" hidden>Pulsa «Autorizar» en la página de Twitch que se abrió. Si la cerraste, vuelve a pulsar el botón.</p>
+    </div>
+    <div id="signedin" hidden>
+      <p>Conectado como <b id="user"></b>.</p>
+      <button id="logout">Desconectar</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Recompensa</h2>
+    <label>Recompensa que muestra el chat <select id="reward"></select></label>
+    <button id="rewards" class="link">Actualizar lista</button>
+    <div class="pair">
+      <label>Duración (segundos) <input type="number" min="5" max="3600" data-key="seconds"></label>
+      <label>Máximo acumulado <input type="number" min="5" max="7200" data-key="maxSeconds"></label>
+    </div>
+    <label>Si canjean con el chat ya visible
+      <select data-key="repeat">
+        <option value="add">Sumar tiempo</option>
+        <option value="restart">Reiniciar el contador</option>
+      </select>
+    </label>
+  </section>
+
+  <section>
+    <h2>Sonido al canjear</h2>
+    <div class="row">
+      <button id="soundOn"></button>
+      <button id="playSound" class="link">Escuchar</button>
+    </div>
+    <label>Volumen <span class="val" data-for="volume"></span><input type="range" min="0" max="100" data-key="volume"></label>
+    <label>Quién lo oye
+      <select data-key="sound" aria-describedby="soundhelp">
+        <option value="obs">Solo el stream</option>
+        <option value="game">Todos</option>
+      </select>
+    </label>
+    <p id="soundhelp"></p>
+  </section>
+
+  </div>
+  <div class="group">
+  <section id="chatOptions">
+    <h2>Chat</h2>
+    <label class="check"><input type="checkbox" data-key="showInGame"> Mostrar en mi monitor</label>
+    <label class="check"><input type="checkbox" data-key="showInObs"> Mostrar en OBS</label>
+    <label class="check"><input type="checkbox" data-key="alwaysInGame"> Chat siempre visible</label>
+    <label class="check"><input type="checkbox" data-key="hideFromCapture"> Ocultar chat en capturas y grabaciones</label>
+    <div class="pair">
+      <label>Ancho (píxeles) <input type="number" min="220" max="1200" step="10" data-key="gameWidth"></label>
+      <label>Alto (píxeles) <input type="number" min="160" max="2000" step="10" data-key="gameHeight"></label>
+    </div>
+    <div class="row">
+      <button id="edit"></button>
+      <details id="resetMenu" class="menu">
+        <summary>Restablecer</summary>
+        <div>
+          <button data-reset="resetAll">Restablecer todo</button>
+          <button data-reset="resetPosition">Restablecer posición</button>
+          <button data-reset="resetSize">Restablecer tamaño</button>
+        </div>
+      </details>
+    </div>
+    <div id="obsHelp">
+      <p>En OBS, agrega una Fuente de navegador del tamaño de tu lienzo (por ejemplo, 1920 × 1080) con esta dirección. El chat saldrá en el mismo sitio que en tu monitor.</p>
+      <div class="copy"><code id="url"></code><button id="copy">Copiar</button></div>
+      <p id="obs"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Apariencia</h2>
+    <label>Tamaño de letra <span class="val" data-for="fontSize"></span><input type="range" min="12" max="48" data-key="fontSize"></label>
+    <label>Opacidad del fondo <span class="val" data-for="background"></span><input type="range" min="0" max="100" data-key="background"></label>
+    <label>Color principal <input type="color" data-key="accent"></label>
+    <label class="check"><input type="checkbox" data-key="thirdPartyEmotes"> Emotes de 7TV y BTTV</label>
+    <label class="check"><input type="checkbox" data-key="showGifs"> Mostrar los GIF del chat</label>
+  </section>
+
+  <section>
+    <h2>Filtros y atajo</h2>
+    <label class="check"><input type="checkbox" data-key="hideCommands"> Ocultar comandos que empiezan con !</label>
+    <label>Usuarios ocultos, separados por comas <textarea rows="2" data-key="ignoredUsers" spellcheck="false"></textarea></label>
+    <label>Palabras bloqueadas, separadas por comas <textarea rows="2" data-key="blockedWords" spellcheck="false"></textarea></label>
+    <label>Atajo para ocultar el chat <input id="key" readonly aria-describedby="keyhelp"></label>
+    <p id="keyhelp"></p>
+  </section>
+
+  </div>
+  <section>
+    <h2>Programa</h2>
+    <label>Idioma / Language
+      <select data-key="language">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" data-key="keepRunning"> Seguir funcionando al cerrar esta ventana</label>
+    <p>El icono queda junto al reloj de Windows. Desde ahí puedes abrirlo o salir.</p>
+    <label class="check"><input type="checkbox" id="startWithWindows"> Abrir al iniciar Windows, sin mostrar esta ventana</label>
+    <button id="obsScript">Abrir al iniciar OBS…</button>
+    <div id="obsScriptHelp" role="status" hidden>
+      <p>El archivo ya está creado. Ahora hay que seleccionarlo en OBS, solo una vez:</p>
+      <ol class="facts">
+        <li>En OBS, abre <b>Herramientas &gt; Scripts</b> y pulsa el botón <b>+</b>. Se abre una ventana para elegir un archivo.</li>
+        <li>En esa ventana, ve a esta carpeta: <code id="scriptFolder"></code></li>
+        <li>Selecciona el archivo <b id="scriptName"></b> y pulsa <b>Abrir</b>.</li>
+      </ol>
+      <p>Más rápido: en lugar de buscar la carpeta, pega la ruta en la casilla <b>Nombre</b> de esa ventana (Ctrl+V) y pulsa <b>Abrir</b>. Ya está copiada.</p>
+      <button id="showObsScript">Ver el archivo en su carpeta</button>
+      <p>Cuando el archivo aparezca en la lista de scripts, ya está listo. Para quitarlo, bórralo de esa lista. Si usas varias colecciones de escenas, añádelo en cada una.</p>
+    </div>
+  </section>
+</main>
+<script src="lang.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

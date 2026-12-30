@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es" data-build="__BUILD__">
+<head>
+<meta charset="utf-8">
+<title>PopChat Overlay</title>
+<link rel="stylesheet" href="/overlay.css">
+</head>
+<body>
+<section id="chat" class="chat">
+  <header>
+    <p id="by"></p>
+    <div class="track"><div id="bar"></div></div>
+  </header>
+  <ol id="list"></ol>
+</section>
+<div id="edit" data-edge="move" hidden>
+  <p><span id="help"></span><br><b id="size"></b></p>
+  <i data-edge="n"></i><i data-edge="s"></i><i data-edge="e"></i><i data-edge="w"></i>
+  <i data-edge="ne"></i><i data-edge="nw"></i><i data-edge="se"></i><i data-edge="sw"></i>
+</div>
+<script src="/overlay.js"></script>
+</body>
+</html>

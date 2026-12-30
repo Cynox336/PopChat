@@ -1,0 +1,50 @@
+# When a package.json with a new version is pushed to main, builds the installer and publishes it to Releases.
+name: Publicar versión
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: publicar
+jobs:
+  publicar:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: Ver si la versión ya está publicada
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          if [ "$(gh release view "v$v" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
+            echo "La versión $v ya está publicada. Sube el número en package.json para publicar otra."
+          else
+            echo "nueva=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.version.outputs.nueva
+        with:
+          node-version: 24
+      - if: steps.version.outputs.nueva
+        run: npm ci
+      - if: steps.version.outputs.nueva
+        run: npm test
+      - name: Crear el instalador
+        if: steps.version.outputs.nueva
+        run: >
+          npx electron-builder --win nsis --x64 --publish never
+          -c.publish.provider=github
+          -c.publish.owner="$GITHUB_REPOSITORY_OWNER"
+          -c.publish.repo="${GITHUB_REPOSITORY#*/}"
+      - name: Publicar
+        if: steps.version.outputs.nueva
+        run: |
+          v="v${{ steps.version.outputs.v }}"
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --draft --target "$GITHUB_SHA" --title "PopChat Overlay $v" --generate-notes
+          gh release upload "$v" dist/*Instalador*.exe dist/*Instalador*.blockmap dist/latest.yml --clobber
+          gh release edit "$v" --draft=false --latest

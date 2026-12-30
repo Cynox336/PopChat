@@ -1,0 +1,85 @@
+:root { --accent: #ffb52e; --size: 20px; --bg: .7; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; }
+body { font: 600 var(--size)/1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #fff; }
+
+.chat {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: rgb(14 16 20 / var(--bg));
+  border-radius: 10px;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(18px);
+  visibility: hidden; /* so OBS does not animate emotes nobody can see */
+  transition: opacity .3s ease-in, transform .3s ease-in, visibility 0s .3s;
+}
+.chat.placed { position: absolute; height: auto; }
+.chat.on { opacity: 1; transform: none; visibility: visible; transition: opacity .35s ease-out, transform .45s cubic-bezier(.2, .9, .3, 1); }
+
+header { flex: none; }
+.idle header { display: none; }
+#by {
+  padding: .5em .8em;
+  font: 700 .85em/1.25 Bahnschrift, "Segoe UI", sans-serif;
+  color: var(--accent);
+  text-shadow: 0 1px 2px #000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track { height: 3px; background: rgb(255 255 255 / .15); }
+#bar { height: 100%; background: var(--accent); transform-origin: left; }
+
+ol {
+  flex: 1;
+  min-height: 0;
+  padding: .5em .8em .6em;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+li {
+  flex: none;
+  padding: .16em 0;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+}
+li.new { animation: enter .22s ease-out; }
+li b { font-weight: 800; }
+li img { height: 1.6em; vertical-align: middle; margin: -.2em .05em; }
+.gif img { display: block; height: auto; max-width: min(100%, 12em); max-height: 7em; margin: .25em 0; border-radius: .3em; }
+@keyframes enter { from { opacity: 0; transform: translateY(.5em); } }
+
+#help { white-space: pre-line; }
+#edit {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1em;
+  text-align: center;
+  border: 3px dashed var(--accent);
+  border-radius: 10px;
+  background: rgb(14 16 20 / .75);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+#edit[hidden] { display: none; }
+#edit p { font-size: min(1em, 18px); }
+#size { color: var(--accent); font-variant-numeric: tabular-nums; }
+#edit i { position: absolute; touch-action: none; }
+[data-edge=n], [data-edge=s] { left: 0; right: 0; height: 12px; cursor: ns-resize; }
+[data-edge=e], [data-edge=w] { top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+[data-edge=ne], [data-edge=nw], [data-edge=se], [data-edge=sw] { width: 22px; height: 22px; background: var(--accent); }
+[data-edge^=n] { top: 0; }
+[data-edge^=s] { bottom: 0; }
+[data-edge$=e]:not([data-edge=move]) { right: 0; }
+[data-edge$=w] { left: 0; }
+[data-edge=nw], [data-edge=se] { cursor: nwse-resize; }
+[data-edge=ne], [data-edge=sw] { cursor: nesw-resize; }
+@media (prefers-reduced-motion: reduce) { .chat, .chat.on { transition: none; transform: none; } li.new { animation: none; } }

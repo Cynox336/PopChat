@@ -1,0 +1,58 @@
+{
+  "name": "popchat-overlay",
+  "productName": "PopChat Overlay",
+  "version": "1.0.0",
+  "description": "Muestra el chat de Twitch en OBS y sobre el juego cuando canjean una recompensa",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "instalador": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "PopChat Overlay",
+  "build": {
+    "appId": "com.popchat.overlay",
+    "productName": "PopChat Overlay",
+    "files": [
+      "src/**",
+      "public/**",
+      "panel/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ],
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "en_US",
+        "es_ES"
+      ],
+      "displayLanguageSelector": true,
+      "language": "3082",
+      "artifactName": "PopChat-Overlay-Instalador-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "overrides": {
+    "tar": "^8.2.3"
+  }
+}
