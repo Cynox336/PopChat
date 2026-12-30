@@ -5,16 +5,10 @@
   !define MUI_FINISHPAGE_TEXT_LARGE
   !define MUI_FINISHPAGE_TEXT "$(finishText)"
 
-  ; Disables the Next button for folders that cannot be written to.
+  ; Disables the Next button for the Windows folder.
   Function .onVerifyInstDir
     Push $0
     Push $1
-    StrLen $1 $PROGRAMFILES32
-    StrCpy $0 $INSTDIR $1
-    StrCmp $0 $PROGRAMFILES32 blocked
-    StrLen $1 $PROGRAMFILES64
-    StrCpy $0 $INSTDIR $1
-    StrCmp $0 $PROGRAMFILES64 blocked
     StrLen $1 $WINDIR
     StrCpy $0 $INSTDIR $1
     StrCmp $0 $WINDIR blocked
@@ -28,9 +22,62 @@
   FunctionEnd
 !macroend
 
-; Installs for this user only, so it never asks for administrator rights, not even to update.
-!macro customInstallMode
-  StrCpy $isForceCurrentInstall "1"
+; Adds the program's own folder to $INSTDIR, without doubling the backslash of a drive (C:\).
+!macro addOwnFolder
+  StrCpy $3 $INSTDIR 1 -1
+  ${if} $3 == "\"
+    StrCpy $INSTDIR "$INSTDIR${APP_FILENAME}"
+  ${else}
+    StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
+  ${endIf}
+!macroend
+
+; Folder of a version up to 1.0.2, which was installed for one user only.
+!ifndef BUILD_UNINSTALLER
+  Var previousUserFolder
+!endif
+
+!macro customInit
+  ReadRegStr $previousUserFolder HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+
+  ; An existing installation or the /D switch keep their own folder.
+  ${if} $perMachineInstallationFolder == ""
+    !insertmacro GetDParameter $R0
+    ${if} $R0 == ""
+      ${if} $previousUserFolder != ""
+        StrCpy $INSTDIR $previousUserFolder
+      ${else}
+        StrCpy $INSTDIR "$PROGRAMFILES32\${APP_FILENAME}"
+      ${endIf}
+    ${endIf}
+  ${endIf}
+
+  ; Never installs straight into a drive: uninstalling would delete everything in it.
+  ; The installer pages do this too, but silent installs show none.
+  StrLen $3 $INSTDIR
+  ${if} $3 <= 3
+    !insertmacro addOwnFolder
+  ${endIf}
+
+  ; When reinstalling or updating, keeps the shortcuts they have now.
+  ${if} $previousUserFolder != ""
+    SetShellVarContext current
+    !insertmacro readShortcuts
+    SetShellVarContext all
+  ${elseIf} $perMachineInstallationFolder != ""
+    !insertmacro readShortcuts
+  ${endIf}
+!macroend
+
+!macro readShortcuts
+  StrCpy $wantDesktop ${BST_UNCHECKED}
+  StrCpy $wantMenu ${BST_UNCHECKED}
+  ${if} ${FileExists} "$DESKTOP\${SHORTCUT_NAME}.lnk"
+    StrCpy $wantDesktop ${BST_CHECKED}
+  ${endIf}
+  ${if} ${FileExists} "$SMPROGRAMS\${SHORTCUT_NAME}.lnk"
+    StrCpy $wantMenu ${BST_CHECKED}
+  ${endIf}
 !macroend
 
 ; Uninstalling deletes the whole program folder. If the chosen one already has
@@ -54,7 +101,7 @@
       ${Loop}
       FindClose $0
       ${If} $2 != ""
-        StrCpy $INSTDIR "$INSTDIR\${APP_FILENAME}"
+        !insertmacro addOwnFolder
         Goto check
       ${EndIf}
     ${EndIf}
@@ -75,14 +122,6 @@
     ${If} $wantDesktop == ""
       StrCpy $wantDesktop ${BST_CHECKED}
       StrCpy $wantMenu ${BST_CHECKED}
-      ${If} $perUserInstallationFolder != ""
-        ${IfNot} ${FileExists} "$DESKTOP\${SHORTCUT_NAME}.lnk"
-          StrCpy $wantDesktop ${BST_UNCHECKED}
-        ${EndIf}
-        ${IfNot} ${FileExists} "$SMPROGRAMS\${SHORTCUT_NAME}.lnk"
-          StrCpy $wantMenu ${BST_UNCHECKED}
-        ${EndIf}
-      ${EndIf}
     ${EndIf}
     !insertmacro MUI_HEADER_TEXT "$(shortcutsTitle)" "$(shortcutsSubtitle)"
     nsDialogs::Create 1018
@@ -104,15 +143,17 @@
   FunctionEnd
 !macroend
 
-; On uninstall (not on update), removes the start with Windows entry.
+; On uninstall (not on update), removes the start with Windows entry and the saved language.
 !macro customUnInstall
   ${ifNot} ${isUpdated}
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "PopChat Overlay"
+    DeleteRegKey HKCU "${INSTALL_REGISTRY_KEY}"
   ${endIf}
 !macroend
 
 ; Language question. The answer is remembered, so updates and the uninstaller use it too.
 !macro customHeader
+  AllowRootDirInstall true ; a drive can be chosen: the program goes into its own folder there
   !define MUI_LANGDLL_WINDOWTITLE "PopChat Overlay"
   !define MUI_LANGDLL_INFO "Choose a language / Elige un idioma"
   !define MUI_LANGDLL_ALWAYSSHOW
@@ -122,8 +163,8 @@
   !define MUI_LANGDLL_REGISTRY_VALUENAME "Language"
 
   !ifndef BUILD_UNINSTALLER
-    LangString folderText ${LANG_ENGLISH} "Choose where to install PopChat Overlay, or keep the folder shown. If the one you choose already has files, a folder for the program will be created inside it.$\r$\n“Program Files” and the Windows folder cannot be used: they need administrator rights."
-    LangString folderText ${LANG_SPANISHINTERNATIONAL} "Elige dónde instalar PopChat Overlay o deja la carpeta que aparece. Si la que eliges ya tiene archivos, se creará dentro una carpeta para el programa.$\r$\nNo sirven «Archivos de programa» ni la carpeta de Windows: piden administrador."
+    LangString folderText ${LANG_ENGLISH} "Choose where to install PopChat Overlay, or keep the folder shown. If the one you choose already has files, a folder for the program will be created inside it.$\r$\nThe Windows folder cannot be used."
+    LangString folderText ${LANG_SPANISHINTERNATIONAL} "Elige dónde instalar PopChat Overlay o deja la carpeta que aparece. Si la que eliges ya tiene archivos, se creará dentro una carpeta para el programa.$\r$\nLa carpeta de Windows no se puede usar."
     LangString finishTitle ${LANG_ENGLISH} "PopChat Overlay is installed"
     LangString finishTitle ${LANG_SPANISHINTERNATIONAL} "PopChat Overlay está instalado"
     LangString finishText ${LANG_ENGLISH} "It was installed in this folder:$\r$\n$INSTDIR$\r$\n$\r$\nYou can always open it with “${APP_EXECUTABLE_FILENAME}”, in that folder."
@@ -158,7 +199,14 @@
 ; Tells the program which language was chosen. Silent updates keep the one set in the program.
 !macro customInstall
   WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "Language" $LANGUAGE
-  ; Empty when the page was not shown (updates): the shortcuts stay as they are.
+  ; Versions up to 1.0.2 had the shortcuts in the user's own desktop and menu.
+  SetShellVarContext current
+  ${if} $previousUserFolder != ""
+    Delete "$DESKTOP\${SHORTCUT_NAME}.lnk"
+    Delete "$SMPROGRAMS\${SHORTCUT_NAME}.lnk"
+  ${endIf}
+  SetShellVarContext all
+  ; Empty in a new silent install: both shortcuts are created.
   ${if} $wantDesktop != ""
     !insertmacro applyShortcut $wantDesktop "$newDesktopLink"
     !insertmacro applyShortcut $wantMenu "$newStartMenuLink"
@@ -169,10 +217,12 @@
     ${if} $LANGUAGE == ${LANG_SPANISHINTERNATIONAL}
       StrCpy $1 "es"
     ${endIf}
+    SetShellVarContext current ; the settings folder of this user
     CreateDirectory "$APPDATA\PopChat Overlay"
     FileOpen $0 "$APPDATA\PopChat Overlay\language.txt" w
     FileWrite $0 $1
     FileClose $0
+    SetShellVarContext all
   ${endIf}
 !macroend
 

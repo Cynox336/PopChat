@@ -22,7 +22,8 @@ Put your Twitch chat on top of your game. You can use it in two ways:
 ## Installation
 
 1. Download `PopChat-Overlay-Instalador` from [Releases](https://github.com/Cynox336/PopChat/releases/latest) and open it.
-2. Choose the language, the folder, and whether you want shortcuts on the desktop and in the Start menu.
+2. Accept the administrator permission that Windows asks for.
+3. Choose the language, the folder, and whether you want shortcuts on the desktop and in the Start menu. If you do not change it, the folder is `C:\Program Files (x86)\PopChat Overlay`.
 
 If you delete the shortcuts, you can open the program with `PopChat Overlay.exe`, in the folder where you installed it.
 
