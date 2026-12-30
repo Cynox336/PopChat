@@ -205,8 +205,11 @@ function signedOut(problem = '') {
   refreshPanel();
 }
 
-async function loadRewards(userId) {
-  try { ui.rewards = await auth.rewards(userId); } catch (e) { ui.problem = e.message; }
+// Channels without channel points can still use the pinned chat, so they only get the notice if it matters.
+async function loadRewards(userId, manual = false) {
+  try { ui.rewards = await auth.rewards(userId); } catch (e) {
+    if (!e.noPoints || manual || config.data.rewardId) ui.problem = e.message;
+  }
   refreshPanel();
 }
 
@@ -238,7 +241,11 @@ async function connect() {
   validateTimer = setInterval(() => auth.validate().catch(() => {}), 3600_000);
   live = new Events({ auth, userId });
   live.on('status', (status) => { ui.status = status; refreshPanel(); });
-  live.on('problem', (problem) => { ui.problem = problem; refreshPanel(); });
+  live.on('problem', (problem, noPoints) => {
+    if (noPoints && !config.data.rewardId) return;
+    ui.problem = problem;
+    refreshPanel();
+  });
   live.on('event', onTwitchEvent);
   live.start();
 }
@@ -315,7 +322,7 @@ const actions = {
   startWithWindows(on) {
     app.setLoginItemSettings({ ...LOGIN_ITEM, openAtLogin: Boolean(on) });
   },
-  rewards: () => auth.token && userId && loadRewards(userId),
+  rewards: () => auth.token && userId && loadRewards(userId, true),
   test: runDemo,
   playSound: () => server.send('chime', true),
   checkUpdate: () => updater?.check(true),

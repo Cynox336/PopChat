@@ -16,7 +16,7 @@ Pon el chat de Twitch encima de tu juego. Puedes usarlo de dos formas:
 
 - Windows.
 - Una cuenta de Twitch.
-- Solo para los canjes: un canal Afiliado o Partner, porque los puntos de canal lo necesitan.
+- Solo para los canjes: tener activados los puntos de canal. Si tu canal no es Afiliado ni Partner, puede que Twitch no deje que el programa lea los canjes.
 - Solo para mostrar el chat en el stream: OBS.
 
 ## Instalación

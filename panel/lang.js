@@ -37,6 +37,7 @@ const EN = {
   'Recompensa que muestra el chat': 'Reward that shows the chat',
   'Actualizar lista': 'Refresh list',
   'Elige una recompensa': 'Choose a reward',
+  'Tu canal no tiene recompensas': 'Your channel has no rewards',
   'Conecta tu cuenta para verlas': 'Connect your account to see them',
   '({0} puntos)': '({0} points)',
   desactivada: 'disabled',

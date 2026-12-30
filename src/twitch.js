@@ -176,13 +176,15 @@ class TwitchAuth extends EventEmitter {
 
   async rewards(userId) {
     const res = await this.api(`channel_points/custom_rewards?broadcaster_id=${userId}`);
-    if (res.status === 403) throw new Error(t('Tu canal debe ser Afiliado o Partner para usar puntos de canal.'));
+    if (res.status === 403) {
+      throw Object.assign(new Error(t('Twitch no dejó leer las recompensas. Comprueba que tu canal tenga activados los puntos de canal. Puede que Twitch también exija ser Afiliado o Partner.')), { noPoints: true });
+    }
     if (res.status !== 200) throw new Error(t('No se pudieron leer las recompensas ({0}).', res.body.message || res.status));
     return res.body.data.map((r) => ({ id: r.id, title: r.title, cost: r.cost, enabled: r.is_enabled }));
   }
 }
 
-// Live connection to Twitch. Events: status, problem, event(type, data).
+// Live connection to Twitch. Events: status, problem(text, noPoints), event(type, data).
 class Events extends EventEmitter {
   constructor({ auth, userId, WebSocketClass = WebSocket, minDelay = 1000 }) {
     super();
@@ -282,8 +284,8 @@ class Events extends EventEmitter {
       if (failed.some((r) => r.type === REDEMPTION)) {
         const r = failed.find((f) => f.type === REDEMPTION);
         this.emit('problem', r.status === 403
-          ? t('Twitch no permite leer los canjes. Tu canal debe ser Afiliado o Partner.')
-          : t('No se pudieron escuchar los canjes ({0}).', r.message || r.status));
+          ? t('Twitch no dejó leer los canjes. Comprueba que tu canal tenga activados los puntos de canal. Puede que Twitch también exija ser Afiliado o Partner.')
+          : t('No se pudieron escuchar los canjes ({0}).', r.message || r.status), r.status === 403);
       } else if (failed.length) {
         this.emit('problem', t('No se pudo leer el chat ({0}).', failed[0].message || failed[0].status));
       }

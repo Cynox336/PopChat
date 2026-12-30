@@ -372,3 +372,21 @@ test('las páginas de autorización salen en el idioma elegido', async (t) => {
   setLanguage('en');
   assert.match(await page(), /lang="en"[^]*The program was not authorized/);
 });
+
+test('un canal sin puntos recibe el error marcado, para poder ocultarlo', async () => {
+  const auth = new TwitchAuth({
+    getClientId: () => 'c', store: { load: () => ({ access: 'a', refresh: 'r' }), save: () => {} },
+    fetchFn: async () => json(403, { message: 'not a partner or affiliate' }),
+  });
+  await assert.rejects(auth.rewards('7'), { noPoints: true });
+
+  const problems = [];
+  class WS { close() {} }
+  const answer = async (_path, body) => ({ status: body.type === REDEMPTION ? 403 : 202, body: {} });
+  const sub = new Events({ auth: { api: answer }, userId: '7', WebSocketClass: WS });
+  sub.on('problem', (text, noPoints) => problems.push(noPoints));
+  sub.on('status', (status) => problems.push(status));
+  sub.ws = new WS();
+  await sub.subscribe(sub.ws, 's');
+  assert.deepEqual(problems, [true, 'connected']);
+});

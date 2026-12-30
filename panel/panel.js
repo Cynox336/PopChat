@@ -94,7 +94,8 @@ function render(state) {
   if (config.rewardId && !rewards.some((r) => r.id === config.rewardId)) {
     rewards.unshift({ id: config.rewardId, title: config.rewardTitle });
   }
-  const options = [new Option(rewards.length ? t('Elige una recompensa') : t('Conecta tu cuenta para verlas'), '')];
+  const options = [new Option(rewards.length ? t('Elige una recompensa')
+    : state.login ? t('Tu canal no tiene recompensas') : t('Conecta tu cuenta para verlas'), '')];
   for (const r of rewards) {
     const cost = r.cost ? ` ${t('({0} puntos)', r.cost.toLocaleString(language))}` : '';
     const option = new Option(`${r.title}${cost}${r.enabled === false ? `, ${t('desactivada')}` : ''}`, r.id);

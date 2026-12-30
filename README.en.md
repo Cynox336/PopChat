@@ -16,7 +16,7 @@ Put your Twitch chat on top of your game. You can use it in two ways:
 
 - Windows.
 - A Twitch account.
-- Only for redemptions: an Affiliate or Partner channel, which channel points require.
+- Only for redemptions: channel points turned on. If your channel is not an Affiliate or Partner, Twitch may not let the program read redemptions.
 - Only to show the chat on stream: OBS.
 
 ## Installation
