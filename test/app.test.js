@@ -166,7 +166,7 @@ test('servidor: entrega el estado y rechaza otros dominios', async (t) => {
   const first = new TextDecoder().decode((await reader.read()).value);
   assert.match(first, /event: snapshot\ndata: {"ok":1,"build":"[0-9a-f]{12}"}/);
   assert.match(await (await fetch(`${base}/overlay`)).text(), /data-build="[0-9a-f]{12}"/);
-  assert.equal(server.obsCount(), 1);
+  assert.equal(server.count('obs'), 1);
   await reader.cancel();
 });
 
@@ -341,7 +341,7 @@ test('todos los textos tienen versión en inglés', () => {
   const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   const used = (text) => [...text.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]);
   const { EN } = require('../src/lang');
-  const main = ['main', 'twitch', 'obs-script', 'server'].map((f) => read(`src/${f}.js`)).join('\n');
+  const main = ['main', 'alerts', 'twitch', 'obs-script', 'server'].map((f) => read(`src/${f}.js`)).join('\n');
   const extra = [...main.matchAll(/^ {2}(?:ok|denied|invalid): \['(.+)', '(.+)'\],$/gm)].flatMap((m) => [m[1], m[2]]);
   const demo = [...main.matchAll(/^ {2}\['.+', '#\w+', '(.+)'\],$/gm)].map((m) => m[1]);
   assert.equal(extra.length, 6);
@@ -350,12 +350,12 @@ test('todos los textos tienen versión en inglés', () => {
 
   const source = read('panel/lang.js');
   const PANEL = new Function(`${source.slice(0, source.indexOf('let language'))}return EN;`)();
-  const html = read('panel/panel.html').replace(/[^]*<body>/, '').replace(/&gt;/g, '>');
+  const html = read('panel/panel.html').replace(/[^]*<body>/, '').replace(/<!--[^]*?-->/g, '').replace(/&gt;/g, '>');
   const same = ['+', '.', 'Español', 'English', 'Idioma / Language', 'http://localhost:4747/auth'];
   const texts = html.replaceAll('Herramientas > Scripts', 'Herramientas @ Scripts').split(/<[^>]+>/)
     .map((s) => s.trim().replace('@', '>')).filter((s) => s && !same.includes(s));
   const status = [...read('panel/panel.js').matchAll(/^ {2}\w+: '(.+)',$/gm)].map((m) => m[1]);
-  assert.equal(status.length, 5);
+  assert.equal(status.length, 9);
   for (const text of [...used(read('panel/panel.js')), ...status, ...texts]) assert.ok(PANEL[text], `panel: ${text}`);
   for (const [es, en] of [...Object.entries(EN), ...Object.entries(PANEL)]) {
     assert.deepEqual(en.match(/\{\d\}/g), es.match(/\{\d\}/g), es);
@@ -389,4 +389,23 @@ test('un canal sin puntos recibe el error marcado, para poder ocultarlo', async 
   sub.ws = new WS();
   await sub.subscribe(sub.ws, 's');
   assert.deepEqual(problems, [true, 'connected']);
+});
+
+test('el enlace de las alertas se completa y se rechaza si no es seguro', () => {
+  const { alertsLink } = require('../src/config');
+  assert.equal(alertsLink(' https://streamlabs.com/alert-box/v3/ABC '), 'https://streamlabs.com/alert-box/v3/ABC');
+  assert.equal(alertsLink('streamlabs.com/alert-box/v3/ABC'), 'https://streamlabs.com/alert-box/v3/ABC');
+  assert.equal(alertsLink('http://127.0.0.1:9000/alertas'), 'http://127.0.0.1:9000/alertas');
+  for (const bad of ['', 'hola', 'http://streamlabs.com/x', 'file:///C:/x.html', 'javascript:alert(1)']) assert.equal(alertsLink(bad), '', bad);
+  assert.deepEqual(clean({ alertsUrl: 'file:///C:/x' }), {});
+  assert.deepEqual(clean({ alertsUrl: '' }), { alertsUrl: '' });
+});
+
+test('la alerta siempre tiene sitio de sobra, sea cual sea la ventana', () => {
+  const { alertsZoom } = require('../src/resize');
+  assert.equal(alertsZoom(800, 600), 1);
+  for (const [w, h] of [[200, 150], [910, 274], [300, 900], [1600, 1200], [3840, 2160]]) {
+    const zoom = alertsZoom(w, h);
+    assert.ok(w / zoom >= 799.9 && h / zoom >= 599.9, `${w} x ${h}`);
+  }
 });

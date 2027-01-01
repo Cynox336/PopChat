@@ -1,7 +1,7 @@
-// Caches the chat page inside OBS. If OBS opens before the program,
+// Caches the chat and alerts pages inside OBS. If OBS opens before the program,
 // the source loads this copy and connects by itself once the program starts.
 const CACHE = 'popchat';
-const FILES = ['/overlay', '/overlay.css', '/overlay.js'];
+const FILES = ['/overlay', '/overlay.css', '/overlay.js', '/alerts', '/obs-alerts.js'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

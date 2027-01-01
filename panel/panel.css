@@ -14,21 +14,23 @@ body { background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI Varia
 .problem { margin: 16px var(--side) 0; padding: 10px 14px; border-radius: 6px; background: #4a1f1f; color: #ffdcd6; }
 .update { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin: 16px var(--side) 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 6px; }
 .update p { flex: 1 1 240px; color: var(--text); font-variant-numeric: tabular-nums; }
-.version { display: grid; justify-items: end; margin-right: 6px; font-size: 13px; line-height: 1.4; color: var(--soft); font-variant-numeric: tabular-nums; }
-.version button { justify-self: end; padding: 0; }
+.info { display: flex; gap: 4px 24px; margin-right: 6px; font-size: 13px; line-height: 1.4; color: var(--soft); font-variant-numeric: tabular-nums; }
+.info > div { display: grid; justify-items: end; min-width: 0; }
+.info button { justify-self: end; padding: 0; }
+#login { margin-right: 14px; }
+#user { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 
-main { column-gap: 48px; padding: 24px var(--side) 40px; }
-/* Two columns: account, reward, sound and program | chat, appearance and filters */
-@media (min-width: 824px) and (max-width: 1219.98px) {
-  main { display: grid; grid-template: auto 1fr / 1fr 1fr; align-items: start; }
-  .group { min-width: 0; }
-  .group + .group { grid-area: 1 / 2 / span 2; }
-}
-/* Three columns: the chat options start the second one, at the top */
-@media (min-width: 1220px) { main { columns: 3; } .group { display: contents; } #chatOptions { break-before: column; } }
-section { break-inside: avoid; padding-bottom: 32px; display: grid; gap: 12px; }
-section > div, #setup { display: grid; gap: 12px; }
+/* panel.js decides which sections go in each column */
+main { display: grid; grid-auto-columns: minmax(0, 1fr); column-gap: 48px; align-items: start; padding: 24px var(--side) 40px; }
+.wide { grid-column: 1 / -1; }
+.column { grid-row: 2; min-width: 0; }
+section { padding-bottom: 32px; display: grid; gap: 12px; }
+section > div, fieldset, fieldset > div { display: grid; gap: 12px; }
+fieldset { min-width: 0; padding: 0; border: 0; }
+fieldset:disabled :is(label, h3, summary), label:has(:disabled) { opacity: .45; }
+fieldset:disabled summary { pointer-events: none; }
 h2 { font: 700 18px/1.3 Bahnschrift, "Segoe UI", sans-serif; color: var(--accent); }
+h3 { font: inherit; font-weight: 600; }
 p, .facts { color: var(--soft); }
 b { color: var(--text); }
 .facts { padding-left: 18px; }
@@ -48,7 +50,9 @@ input[type=range] { display: block; width: 100%; margin-top: 6px; }
 input[type=color] { display: block; width: 100%; height: 39px; margin-top: 4px; padding: 3px; background: var(--field); border: 1px solid #4a505c; border-radius: 6px; }
 .val { float: right; color: var(--soft); font-variant-numeric: tabular-nums; }
 section > .pair { grid-template-columns: 1fr 1fr; align-items: end; }
-section > .row { display: flex; flex-wrap: wrap; align-items: center; }
+.four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.four input { padding-inline: 8px 4px; }
+section .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .copy { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
 
 button { font: inherit; font-weight: 600; color: var(--text); background: #2b2f38; border: 1px solid #4a505c; border-radius: 6px; padding: 7px 16px; cursor: pointer; justify-self: start; }
@@ -65,8 +69,11 @@ button.link { background: none; border: 0; padding: 2px 0; color: var(--accent);
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* When everything does not fit in one row, the version moves to its own line */
-@media (max-width: 800px) { .version { order: 1; flex: 1 0 100%; display: flex; justify-content: space-between; margin: 0; } }
+/* When everything does not fit in one row, the account and version move to their own line */
+@media (max-width: 800px) {
+  .info { order: 1; flex: 1 0 100%; flex-wrap: wrap; justify-content: space-between; margin: 0; }
+  .info > div { display: flex; gap: 12px; }
+}
 /* Narrow window: compact top bar and full-width buttons */
 @media (max-width: 520px) {
   :root { --side: 16px; }
@@ -74,8 +81,10 @@ button:disabled { opacity: .45; cursor: default; }
   .status { flex-basis: 100%; display: flex; gap: 10px; align-items: baseline; min-width: 0; }
   .status strong { flex: none; font-size: 17px; }
   .status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .info > div { flex: 1 0 100%; justify-content: space-between; }
   .top > button { flex: 1; padding-block: 5px; }
-  section > .row > button:not(.link), .menu { flex: 1 1 100%; }
+  .top > #login { flex-basis: 100%; margin: 0; }
+  section .row > button:not(.link), .menu { flex: 1 1 100%; }
   .menu summary { text-align: center; }
   .menu > div { left: 0; }
 }

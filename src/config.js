@@ -34,6 +34,16 @@ const DEFAULTS = {
   thirdPartyEmotes: true,
   showGifs: false, // off by default: chatters choose them and they take more room than an emote
   panicKey: 'CommandOrControl+Shift+H',
+  alertsOn: false,
+  alertsUrl: '', // private: whoever has it can see the user's alerts, so only its own OBS page gets it, with alertsInObs
+  alertsSound: false, // off by default: the stream already has the sound from OBS
+  alertsVolume: 100, // only on this PC; 100 = as set in the alerts page
+  alertsHideFromCapture: true,
+  alertsWidth: 800,
+  alertsHeight: 600,
+  alertsX: null,
+  alertsY: null,
+  alertsInObs: false, // off by default: most users already have an alerts source in OBS
 };
 
 const RANGES = {
@@ -42,12 +52,27 @@ const RANGES = {
   fontSize: [12, 48],
   background: [0, 100],
   volume: [0, 100],
+  alertsVolume: [0, 100],
   panelWidth: [360, 8000],
   panelHeight: [360, 8000],
   gameWidth: [220, 1200],
   gameHeight: [160, 2000],
+  alertsWidth: [200, 3840],
+  alertsHeight: [150, 2160],
 };
 const CHOICES = { language: ['es', 'en'], repeat: ['add', 'restart'], sound: ['obs', 'game'] };
+
+const POSITIONS = ['gameX', 'gameY', 'alertsX', 'alertsY'];
+
+// Full address of an alerts page, or '' if it is not valid. Only https, except on this PC.
+function alertsLink(text) {
+  const value = String(text).trim();
+  let url;
+  try { url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`); } catch { return ''; }
+  const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) return '';
+  return local || url.hostname.includes('.') ? url.href : '';
+}
 
 // Returns only known fields with valid values.
 function clean(input) {
@@ -60,8 +85,10 @@ function clean(input) {
       out[key] = Math.round(Math.min(RANGES[key][1], Math.max(RANGES[key][0], n)));
     } else if (CHOICES[key]) {
       if (CHOICES[key].includes(value)) out[key] = value;
-    } else if (key === 'gameX' || key === 'gameY') {
+    } else if (POSITIONS.includes(key)) {
       if (value === null || Number.isInteger(value)) out[key] = value;
+    } else if (key === 'alertsUrl') {
+      if (value === '' || alertsLink(value)) out[key] = value && alertsLink(value);
     } else if (key === 'accent') {
       if (/^#[0-9a-f]{6}$/i.test(value)) out[key] = value;
     } else if (typeof value === typeof DEFAULTS[key]) {
@@ -97,4 +124,4 @@ class Config {
   }
 }
 
-module.exports = { Config, DEFAULTS, RANGES, clean };
+module.exports = { Config, DEFAULTS, RANGES, clean, alertsLink };

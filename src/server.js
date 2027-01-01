@@ -10,6 +10,8 @@ const FILES = {
   '/auth.css': ['auth.css', 'text/css; charset=utf-8'],
   '/overlay.css': ['overlay.css', 'text/css; charset=utf-8'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+  '/alerts': ['obs-alerts.html', 'text/html; charset=utf-8'],
+  '/obs-alerts.js': ['obs-alerts.js', 'text/javascript; charset=utf-8'],
   '/overlay.js': ['overlay.js', 'text/javascript; charset=utf-8'],
 };
 // Page shown in the browser when Twitch returns: title and text.
@@ -22,9 +24,11 @@ const AUTH = {
 // OBS adds its own CSS inside the page, so inline styles are allowed.
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src https://static-cdn.jtvnw.net https://cdn.7tv.app https://cdn.betterttv.net https://*.giphy.com";
 
-// Identifies this version of the page, so OBS reloads if it had an older one.
+const ALERTS_CSP = `${CSP}; frame-src https: http://127.0.0.1:* http://localhost:*`;
+
+// Identifies this version of the pages, so OBS reloads if it had an older one.
 const BUILD = createHash('sha256')
-  .update(['overlay.html', 'overlay.css', 'overlay.js', 'sw.js'].map((f) => fs.readFileSync(path.join(PUBLIC, f))).join(''))
+  .update(['overlay.html', 'overlay.css', 'overlay.js', 'obs-alerts.html', 'obs-alerts.js', 'sw.js'].map((f) => fs.readFileSync(path.join(PUBLIC, f))).join(''))
   .digest('hex').slice(0, 12);
 
 // Serves the chat page on this PC only and sends it live changes.
@@ -59,7 +63,7 @@ class OverlayServer {
     res.writeHead(200, {
       'Content-Type': file[1],
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': CSP,
+      'Content-Security-Policy': url.pathname === '/alerts' ? ALERTS_CSP : CSP,
       'Referrer-Policy': 'no-referrer',
     });
     const content = fs.readFileSync(path.join(PUBLIC, file[0]));
@@ -67,21 +71,23 @@ class OverlayServer {
       const values = { LANG: language(), TITLE: t(auth[0]), TEXT: t(auth[1]) };
       return res.end(String(content).replace(/__(LANG|TITLE|TEXT)__/g, (_, key) => values[key]));
     }
-    res.end(url.pathname === '/overlay' ? String(content).replace('__BUILD__', BUILD) : content);
+    res.end(['/overlay', '/alerts'].includes(url.pathname) ? String(content).replace('__BUILD__', BUILD) : content);
   }
 
   stream(url, res) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
-    const client = { res, mode: url.searchParams.get('mode') === 'game' ? 'game' : 'obs' };
+    const asked = url.searchParams.get('mode');
+    const client = { res, mode: ['game', 'alerts'].includes(asked) ? asked : 'obs' };
     this.clients.add(client);
-    res.write(`event: snapshot\ndata: ${JSON.stringify({ ...this.snapshot(), build: BUILD })}\n\n`);
+    res.write(`event: snapshot\ndata: ${JSON.stringify({ ...this.snapshot(client.mode), build: BUILD })}\n\n`);
     this.onClients();
     res.on('close', () => { this.clients.delete(client); this.onClients(); });
   }
 
-  write(text) { for (const { res } of this.clients) res.write(text); }
-  send(event, data) { this.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); }
-  obsCount() { return [...this.clients].filter((c) => c.mode === 'obs').length; }
+  write(text, wanted = () => true) { for (const c of this.clients) if (wanted(c.mode)) c.res.write(text); }
+  send(event, data) { this.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`, (mode) => mode !== 'alerts'); }
+  sendAlerts(event, data) { this.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`, (mode) => mode === 'alerts'); }
+  count(mode) { return [...this.clients].filter((c) => c.mode === mode).length; }
 
   close() {
     clearInterval(this.heartbeat);

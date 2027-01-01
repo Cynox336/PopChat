@@ -12,9 +12,16 @@
     <strong id="status"></strong>
     <span id="substatus"></span>
   </div>
-  <div class="version">
-    <span><span id="version"></span><span id="updatestatus" role="status"></span></span>
-    <button id="checkUpdate" class="link">Buscar actualizaciones</button>
+  <button id="login" class="main">Conectar con Twitch</button>
+  <div class="info">
+    <div id="signedin" hidden>
+      <b id="user"></b>
+      <button id="logout" class="link">Desconectar</button>
+    </div>
+    <div>
+      <span><span id="version"></span><span id="updatestatus" role="status"></span></span>
+      <button id="checkUpdate" class="link">Buscar actualizaciones</button>
+    </div>
   </div>
   <button id="hide">Ocultar ahora</button>
   <button id="test" class="main">Probar</button>
@@ -23,14 +30,13 @@
   <p id="updatetext"></p>
   <button id="installUpdate" class="main">Actualizar</button>
 </div>
+<div id="waiting" class="update" role="status" hidden><p>Pulsa «Autorizar» en la página de Twitch que se abrió. Si la cerraste, vuelve a pulsar el botón.</p></div>
 <p id="problem" class="problem" role="alert" hidden></p>
 
 <main>
-  <div class="group">
-  <section>
+  <section data-section="account" id="account">
     <h2>Cuenta de Twitch</h2>
-    <div id="signin">
-      <div id="setup">
+    <div>
       <p>Crea una aplicación gratis en la consola de Twitch y pega aquí su Client ID.</p>
       <ul class="facts">
         <li>URL de redireccionamiento: <code>http://localhost:4747/auth</code></li>
@@ -38,64 +44,27 @@
       </ul>
       <button id="console" class="link">Abrir la consola de Twitch</button>
       <label>Client ID <input data-key="clientId" spellcheck="false" autocomplete="off"></label>
-      </div>
-      <p id="easy" hidden>Autoriza el programa con la cuenta de tu canal. No verá tu contraseña.</p>
-      <button id="login" class="main">Conectar con Twitch</button>
-      <p id="waiting" hidden>Pulsa «Autorizar» en la página de Twitch que se abrió. Si la cerraste, vuelve a pulsar el botón.</p>
-    </div>
-    <div id="signedin" hidden>
-      <p>Conectado como <b id="user"></b>.</p>
-      <button id="logout">Desconectar</button>
     </div>
   </section>
 
-  <section>
-    <h2>Recompensa</h2>
-    <label>Recompensa que muestra el chat <select id="reward"></select></label>
-    <button id="rewards" class="link">Actualizar lista</button>
-    <div class="pair">
-      <label>Duración (segundos) <input type="number" min="5" max="3600" data-key="seconds"></label>
-      <label>Máximo acumulado <input type="number" min="5" max="7200" data-key="maxSeconds"></label>
-    </div>
-    <label>Si canjean con el chat ya visible
-      <select data-key="repeat">
-        <option value="add">Sumar tiempo</option>
-        <option value="restart">Reiniciar el contador</option>
-      </select>
-    </label>
-  </section>
-
-  <section>
-    <h2>Sonido al canjear</h2>
-    <div class="row">
-      <button id="soundOn"></button>
-      <button id="playSound" class="link">Escuchar</button>
-    </div>
-    <label>Volumen <span class="val" data-for="volume"></span><input type="range" min="0" max="100" data-key="volume"></label>
-    <label>Quién lo oye
-      <select data-key="sound" aria-describedby="soundhelp">
-        <option value="obs">Solo el stream</option>
-        <option value="game">Todos</option>
-      </select>
-    </label>
-    <p id="soundhelp"></p>
-  </section>
-
-  </div>
-  <div class="group">
-  <section id="chatOptions">
+  <section data-section="chat">
     <h2>Chat</h2>
     <label class="check"><input type="checkbox" data-key="showInGame"> Mostrar en mi monitor</label>
     <label class="check"><input type="checkbox" data-key="showInObs"> Mostrar en OBS</label>
     <label class="check"><input type="checkbox" data-key="alwaysInGame"> Chat siempre visible</label>
-    <label class="check"><input type="checkbox" data-key="hideFromCapture"> Ocultar chat en capturas y grabaciones</label>
-    <div class="pair">
-      <label>Ancho (píxeles) <input type="number" min="220" max="1200" step="10" data-key="gameWidth"></label>
-      <label>Alto (píxeles) <input type="number" min="160" max="2000" step="10" data-key="gameHeight"></label>
+    <label class="check"><input type="checkbox" data-key="hideFromCapture"> Ocultar en capturas y grabaciones</label>
+    <div role="group" aria-labelledby="gameBox">
+      <h3 id="gameBox">Posición y tamaño (píxeles)</h3>
+      <div class="four">
+        <label>X <input type="number" min="0" step="10" data-place="game" data-side="x"></label>
+        <label>Y <input type="number" min="0" step="10" data-place="game" data-side="y"></label>
+        <label>Ancho <input type="number" min="220" max="1200" step="10" data-place="game" data-side="width"></label>
+        <label>Alto <input type="number" min="160" max="2000" step="10" data-place="game" data-side="height"></label>
+      </div>
     </div>
     <div class="row">
       <button id="edit"></button>
-      <details id="resetMenu" class="menu">
+      <details class="menu">
         <summary>Restablecer</summary>
         <div>
           <button data-reset="resetAll">Restablecer todo</button>
@@ -111,8 +80,40 @@
     </div>
   </section>
 
-  <section>
-    <h2>Apariencia</h2>
+  <section data-section="reward">
+    <h2>Recompensa</h2>
+    <label>Recompensa que muestra el chat <select id="reward"></select></label>
+    <button id="rewards" class="link">Actualizar lista</button>
+    <div class="pair">
+      <label>Duración (segundos) <input type="number" min="5" max="3600" data-key="seconds"></label>
+      <label>Máximo acumulado <input type="number" min="5" max="7200" data-key="maxSeconds"></label>
+    </div>
+    <label>Si canjean con el chat ya visible
+      <select data-key="repeat">
+        <option value="add">Sumar tiempo</option>
+        <option value="restart">Reiniciar el contador</option>
+      </select>
+    </label>
+  </section>
+
+  <section data-section="sound">
+    <h2>Sonido al canjear</h2>
+    <div class="row">
+      <button id="soundOn"></button>
+      <button id="playSound" class="link">Escuchar</button>
+    </div>
+    <label>Volumen <span class="val" data-for="volume"></span><input type="range" min="0" max="100" data-key="volume"></label>
+    <label>Quién lo oye
+      <select data-key="sound" aria-describedby="soundhelp">
+        <option value="obs">Solo el stream</option>
+        <option value="game">Todos</option>
+      </select>
+    </label>
+    <p id="soundhelp"></p>
+  </section>
+
+  <section data-section="look">
+    <h2>Apariencia del chat</h2>
     <label>Tamaño de letra <span class="val" data-for="fontSize"></span><input type="range" min="12" max="48" data-key="fontSize"></label>
     <label>Opacidad del fondo <span class="val" data-for="background"></span><input type="range" min="0" max="100" data-key="background"></label>
     <label>Color principal <input type="color" data-key="accent"></label>
@@ -120,8 +121,58 @@
     <label class="check"><input type="checkbox" data-key="showGifs"> Mostrar los GIF del chat</label>
   </section>
 
-  <section>
-    <h2>Filtros y atajo</h2>
+  <section data-section="alerts">
+    <h2>Alertas del stream</h2>
+    <p>Mira tus alertas de Streamlabs, StreamElements o similares sobre el juego. Pega el mismo enlace que usas en OBS.</p>
+    <label>Enlace de tus alertas <input id="alertsUrl" type="password" spellcheck="false" autocomplete="off" aria-describedby="alertsStatus"></label>
+    <p id="alertsStatus" role="status"></p>
+    <p id="alertsFirst">Pega el enlace para activar estas opciones.</p>
+    <fieldset id="alertsMore">
+      <label class="check"><input type="checkbox" data-key="alertsOn"> Mostrar en mi monitor</label>
+      <label class="check"><input type="checkbox" data-key="alertsInObs"> Mostrar en OBS</label>
+      <div id="alertsObsHelp">
+        <p>En OBS, agrega otra Fuente de navegador con esta dirección, en lugar de la de tu web de alertas. Su posición y tamaño los eliges en OBS.</p>
+        <div class="copy"><code id="alertsObsUrl"></code><button id="copyAlerts">Copiar</button></div>
+        <p id="alertsObsStatus"></p>
+      </div>
+      <label class="check"><input type="checkbox" data-key="alertsHideFromCapture"> Ocultar en capturas y grabaciones</label>
+      <label class="check"><input type="checkbox" data-key="alertsSound"> Oír en mi PC</label>
+      <div>
+        <label>Volumen <span class="val" data-for="alertsVolume"></span><input type="range" min="0" max="100" data-key="alertsVolume"></label>
+        <p>Este volumen solo cambia lo que oyes tú. Si OBS captura el audio de tu PC, el stream las oirá dos veces.</p>
+      </div>
+      <div role="group" aria-labelledby="alertsBox">
+        <h3 id="alertsBox">Posición y tamaño (píxeles)</h3>
+        <div class="four">
+          <label>X <input type="number" min="0" step="10" data-place="alerts" data-side="x"></label>
+          <label>Y <input type="number" min="0" step="10" data-place="alerts" data-side="y"></label>
+          <label>Ancho <input type="number" min="200" max="3840" step="10" data-place="alerts" data-side="width"></label>
+          <label>Alto <input type="number" min="150" max="2160" step="10" data-place="alerts" data-side="height"></label>
+        </div>
+        <p>La alerta se adapta al tamaño de la ventana. Si la ves pequeña, aumenta también el alto.</p>
+      </div>
+      <div class="row">
+        <button id="alertsEdit"></button>
+        <details class="menu">
+          <summary>Restablecer</summary>
+          <div>
+            <button data-part="all">Restablecer todo</button>
+            <button data-part="position">Restablecer posición</button>
+            <button data-part="size">Restablecer tamaño</button>
+          </div>
+        </details>
+      </div>
+      <div>
+        <h3>Probar las alertas</h3>
+        <p>Envía una alerta de prueba desde tu web de alertas (Streamlabs, StreamElements…). Así verás dónde sale y oirás su volumen.</p>
+        <button id="alertsSite">Abrir mi web de alertas</button>
+      </div>
+      <button id="alertsReload" class="link">Recargar alertas</button>
+    </fieldset>
+  </section>
+
+  <section data-section="filters">
+    <h2>Filtros y atajo del chat</h2>
     <label class="check"><input type="checkbox" data-key="hideCommands"> Ocultar comandos que empiezan con !</label>
     <label>Usuarios ocultos, separados por comas <textarea rows="2" data-key="ignoredUsers" spellcheck="false"></textarea></label>
     <label>Palabras bloqueadas, separadas por comas <textarea rows="2" data-key="blockedWords" spellcheck="false"></textarea></label>
@@ -129,8 +180,7 @@
     <p id="keyhelp"></p>
   </section>
 
-  </div>
-  <section>
+  <section data-section="program">
     <h2>Programa</h2>
     <label>Idioma / Language
       <select data-key="language">

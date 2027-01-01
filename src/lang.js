@@ -6,6 +6,7 @@ const EN = {
   'Se cerró la sesión en esta PC, pero no se pudo avisar a Twitch. Quita PopChat Overlay en Twitch, en Configuración > Conexiones.': 'You are signed out on this PC, but Twitch could not be notified. Remove PopChat Overlay on Twitch, in Settings > Connections.',
   'Primero pega el Client ID.': 'Paste the Client ID first.',
   'Ese atajo no es válido o lo usa otro programa.': 'That shortcut is not valid or another program is using it.',
+  'Ese enlace no es válido. Cópialo entero; empieza por https://': 'That link is not valid. Copy all of it; it starts with https://',
   'Otro programa está usando el puerto {0}. Ciérralo y vuelve a abrir PopChat Overlay.': 'Another program is using port {0}. Close it and open PopChat Overlay again.',
   'conectado a Twitch': 'connected to Twitch',
   'sin conexión con Twitch': 'not connected to Twitch',

@@ -5,10 +5,12 @@ const {
   Tray, Menu,
 } = require('electron');
 const { CLIENT_ID } = require('./app-info');
-const { Config, DEFAULTS } = require('./config');
+const { AlertsWindow } = require('./alerts');
+const { Config, DEFAULTS, RANGES, alertsLink } = require('./config');
 const { Popchat } = require('./controller');
 const { Emotes } = require('./emotes');
 const { OverlayServer } = require('./server');
+const { isOnScreen, boxOf, placeBox } = require('./place');
 const { resizeBounds } = require('./resize');
 const { obsScript } = require('./obs-script');
 const { TokenStore } = require('./token-store');
@@ -39,7 +41,7 @@ const tokenStore = new TokenStore({
   },
 });
 
-let config, controller, emotes, server, auth, live, panel, game, tray;
+let config, controller, emotes, server, auth, live, panel, game, alerts, tray;
 let updater = null; // only exists in the installed version
 let quitting = false;
 let editing = false;
@@ -49,7 +51,7 @@ let hideTimer = null;
 let validateTimer = null;
 let retryTimer = null;
 let session = 0; // changes on connect or disconnect; discards stale responses
-const ui = { status: 'out', login: '', problem: '', rewards: [], keyError: '' };
+const ui = { status: 'out', login: '', problem: '', rewards: [], keyError: '', alertsError: '' };
 
 const clientId = () => CLIENT_ID || config.data.clientId;
 const isPinned = () => config.data.alwaysInGame && !pinnedHidden;
@@ -64,10 +66,14 @@ const panelState = () => ({
   startsWithWindows: startsWithWindows(),
   obsScript: { name: path.basename(obsScriptFile()), folder: DATA, ready: fs.existsSync(obsScriptFile()) },
   editing,
+  alerts: alerts.state(),
+  boxes: { game: boxOf(gameBounds()), alerts: boxOf(alerts.bounds()) },
   pinned: isPinned(),
   pinnedHidden,
-  obs: server.obsCount(),
+  obs: server.count('obs'),
+  obsAlerts: server.count('alerts'),
   url: `http://127.0.0.1:${server.port}/overlay`,
+  alertsUrl: `http://127.0.0.1:${server.port}/alerts`,
 });
 function refreshPanel() {
   updateTray();
@@ -79,9 +85,7 @@ function refreshPanel() {
 function gameBounds() {
   const { gameX, gameY, gameWidth: width, gameHeight: height } = config.data;
   const bounds = { x: gameX, y: gameY, width, height };
-  const fits = gameX !== null && gameY !== null && screen.getAllDisplays().some(({ workArea: a }) =>
-    gameX + width > a.x + 40 && gameX < a.x + a.width - 40 && gameY >= a.y - 20 && gameY < a.y + a.height - 40);
-  if (fits) return bounds;
+  if (isOnScreen(bounds)) return bounds;
   const a = screen.getPrimaryDisplay().workArea;
   return { ...bounds, x: a.x + a.width - width - 24, y: a.y + Math.max(0, Math.round((a.height - height) / 2)) };
 }
@@ -134,14 +138,18 @@ function createGameWindow() {
 // Move or resize with the mouse. The page sends the distance moved since the press.
 let resizing = null;
 ipcMain.on('resize', (event, { phase, edge, dx, dy }) => {
+  if (!/^(move|[ns]?[ew]?)$/.test(edge) || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
+  if (alerts?.owns(event.sender)) return alerts.resize({ phase, edge, dx, dy });
   if (event.sender !== game?.webContents || !editing) return;
-  if (phase === 'start' && /^(move|[ns]?[ew]?)$/.test(edge)) {
+  if (phase === 'start') {
     resizing = { edge, start: game.getBounds(), now: null };
-  } else if (phase === 'move' && resizing && Number.isFinite(dx) && Number.isFinite(dy)) {
+  } else if (phase === 'move' && resizing) {
     resizing.now = resizeBounds(resizing.start, resizing.edge, dx, dy);
     game.setBounds(resizing.now);
   } else if (phase === 'end') saveResize();
 });
+
+ipcMain.on('alerts-volume', (event) => { event.returnValue = alerts?.showsPage(event.sender) ? alerts.volume() : 1; });
 
 function saveResize() {
   const bounds = resizing?.now;
@@ -187,6 +195,16 @@ function setEditing(on) {
   server.send('edit', on);
   updateGameWindow();
 }
+
+// What the chat page receives. The alerts link is private: see pageAlerts.
+function pageConfig() {
+  const { alertsUrl, ...rest } = config.data;
+  return rest;
+}
+
+// Link for the alerts page of OBS, or '' if they are not shown there.
+const pageAlerts = () => (config.data.alertsInObs ? config.data.alertsUrl : '');
+const sendAlerts = () => server.sendAlerts('alerts', pageAlerts());
 
 // ---------- Twitch ----------
 
@@ -341,15 +359,42 @@ const actions = {
     config.patch({ gameX: null, gameY: null });
     game.setBounds(gameBounds());
   },
+  alertsLink(text) {
+    const link = alertsLink(text);
+    ui.alertsError = text.trim() && !link ? t('Ese enlace no es válido. Cópialo entero; empieza por https://') : '';
+    if (ui.alertsError) return;
+    const first = link && !config.data.alertsUrl;
+    config.patch({ alertsUrl: text.trim() && link, ...(first && { alertsOn: true }) });
+    alerts.sync();
+    sendAlerts();
+  },
+  alertsEdit: (on) => alerts.setEditing(Boolean(on)),
+  // Position or size typed in pixels, for the chat or the alerts.
+  place({ target, ...typed }) {
+    if (target === 'alerts') return alerts.place(typed);
+    const b = placeBox(gameBounds(), typed, RANGES.gameWidth, RANGES.gameHeight);
+    config.patch({ gameX: b.x, gameY: b.y, gameWidth: b.width, gameHeight: b.height });
+    game.setBounds(b);
+  },
+  alertsReset: (part) => alerts.reset(part),
+  // Real alerts can only be sent from the user's account on that site.
+  alertsSite() {
+    const { origin, hostname } = new URL(config.data.alertsUrl);
+    shell.openExternal({ 'streamlabs.com': 'https://streamlabs.com/dashboard#/alertbox', 'streamelements.com': 'https://streamelements.com/dashboard' }[hostname] || origin);
+  },
+  copyAlertsUrl: () => clipboard.writeText(panelState().alertsUrl),
+  alertsReload() { alerts.reload(); server.sendAlerts('alertsReload', true); },
   resetAll() { actions.resetSize(); actions.resetPosition(); },
   resetSize: () => actions.config({ gameWidth: DEFAULTS.gameWidth, gameHeight: DEFAULTS.gameHeight }),
   config(changes) {
     const before = { ...config.data };
     const now = config.patch(changes);
     const changed = (key) => before[key] !== now[key];
-    server.send('config', now);
+    server.send('config', pageConfig());
     if (changed('gameWidth') || changed('gameHeight')) game.setBounds(gameBounds());
     if (changed('hideFromCapture')) game.setContentProtection(now.hideFromCapture);
+    if (['alertsOn', 'alertsSound', 'alertsVolume', 'alertsHideFromCapture'].some(changed)) alerts.sync();
+    if (changed('alertsInObs')) sendAlerts();
     if (changed('showInGame') || changed('alwaysInGame')) {
       pinnedHidden = false;
       updatePinned();
@@ -417,6 +462,7 @@ function panelClosed() {
   if (quitting) return;
   if (!config.data.keepRunning) return app.quit();
   if (editing) setEditing(false);
+  alerts.setEditing(false);
   if (config.data.trayNotice) return;
   config.patch({ trayNotice: true });
   tray.displayBalloon({
@@ -467,9 +513,10 @@ async function start() {
   const saved = await tokenStore.load();
   auth = new TwitchAuth({ getClientId: clientId, store: { load: () => saved, save: (token) => tokenStore.save(token) } });
   auth.on('signedout', () => signedOut(t('La sesión de Twitch venció. Vuelve a conectar tu cuenta.')));
+  alerts = new AlertsWindow({ config, isQuitting: () => quitting, onChange: refreshPanel });
   server = new OverlayServer({
     port: PORT,
-    snapshot: () => ({ config: config.data, state: controller.state(), messages: controller.messages, edit: editing, pinned: isPinned(), layout: layout() }),
+    snapshot: (mode) => (mode === 'alerts' ? { alerts: pageAlerts() } : { config: pageConfig(), state: controller.state(), messages: controller.messages, edit: editing, pinned: isPinned(), layout: layout() }),
     onClients: refreshPanel,
     onAuth: (params) => auth.finishLogin(params),
   });
@@ -495,6 +542,7 @@ async function start() {
   createTray();
   if (!process.argv.includes(BACKGROUND)) createPanel();
   registerPanicKey();
+  alerts.sync();
   if (auth.token) connect();
   if (app.isPackaged) {
     updater = new Updater({ autoUpdater: require('electron-updater').autoUpdater, onChange: refreshPanel });

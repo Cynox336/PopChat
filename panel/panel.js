@@ -1,7 +1,37 @@
 const $ = (id) => document.getElementById(id);
+// Sections of each column, from left to right. "top" goes above them, across the whole window.
+const LAYOUTS = [
+  {
+    query: '(min-width: 1220px)',
+    columns: [['account', 'reward', 'sound', 'program'], ['chat', 'look', 'filters'], ['alerts']],
+  },
+  {
+    query: '(min-width: 824px)',
+    top: ['account'],
+    columns: [['chat', 'reward', 'sound', 'look'], ['alerts', 'filters', 'program']],
+  },
+  { query: 'all', columns: [['account', 'chat', 'reward', 'sound', 'look', 'alerts', 'filters', 'program']] },
+];
+function arrange() {
+  const { top = [], columns } = LAYOUTS.find(({ query }) => matchMedia(query).matches);
+  const main = document.querySelector('main');
+  const old = [...main.querySelectorAll(':scope > div')];
+  const add = (names, className) => {
+    const div = document.createElement('div');
+    div.className = className;
+    main.append(div);
+    // moveBefore keeps the focus and what is being typed in the section.
+    for (const name of names) div.moveBefore(document.querySelector(`[data-section=${name}]`), null);
+  };
+  if (top.length) add(top, 'wide');
+  for (const names of columns) add(names, 'column');
+  for (const div of old) div.remove();
+}
+for (const { query } of LAYOUTS) matchMedia(query).addEventListener('change', arrange);
+
 const fields = [...document.querySelectorAll('[data-key]')];
 let current;
-let copied = false; // the button is showing "Copied"
+const copied = new Set(); // buttons showing "Copied"
 
 const STATUS = {
   out: 'Sin conectar',
@@ -11,6 +41,13 @@ const STATUS = {
   reconnecting: 'Reconectando…',
 };
 
+const ALERTS = {
+  off: 'El enlace es privado: no lo compartas ni lo enseñes en directo.',
+  loading: 'Cargando las alertas…',
+  ready: 'Alertas listas.',
+  failed: 'No se pudo abrir el enlace. Comprueba que sea correcto. Se volverá a intentar cada 15 segundos.',
+};
+
 async function call(action, value) {
   const state = await window.app.call(action, value);
   if (state) render(state);
@@ -18,10 +55,11 @@ async function call(action, value) {
 
 function tick() {
   if (!current) return;
-  const { chat, config } = current;
+  const { chat, config, login } = current;
   const left = Math.max(0, Math.ceil((chat.until - Date.now()) / 1000));
   $('substatus').textContent = chat.visible
     ? t('Chat visible, quedan {0} s', left)
+    : !login ? t('Conecta la cuenta de tu canal')
     : config.rewardId ? t('Esperando canjes de «{0}»', config.rewardTitle) : t('Falta elegir la recompensa');
 }
 
@@ -53,18 +91,19 @@ function render(state) {
   $('status').textContent = t(STATUS[status]);
   $('problem').hidden = !state.problem;
   $('problem').textContent = state.problem;
-  $('signin').hidden = Boolean(state.login);
-  $('setup').hidden = state.builtInId;
-  $('easy').hidden = !state.builtInId;
+  $('account').hidden = state.builtInId || Boolean(state.login); // only to type a Client ID of their own
+  $('login').hidden = Boolean(state.login);
+  $('login').title = t('Autoriza el programa con la cuenta de tu canal. No verá tu contraseña.');
+  $('test').classList.toggle('main', Boolean(state.login)); // one highlighted button at a time
   $('signedin').hidden = !state.login;
-  $('user').textContent = state.login;
+  $('user').textContent = $('user').title = state.login;
   $('waiting').hidden = status !== 'login';
   $('hide').disabled = !state.chat.visible && !state.pinned && !state.pinnedHidden;
   $('hide').textContent = state.pinnedHidden && !state.chat.visible ? t('Mostrar chat') : t('Ocultar ahora');
   $('rewards').disabled = !state.login;
   $('obsHelp').hidden = !config.showInObs;
   $('url').textContent = state.url;
-  if (!copied) $('copy').textContent = t('Copiar');
+  for (const id of ['copy', 'copyAlerts']) $(id).textContent = copied.has(id) ? t('Copiado') : t('Copiar');
   $('obs').textContent = state.obs
     ? `${t('OBS está conectado.')} ${config.alwaysInGame ? t('El chat se ve siempre.') : t('El chat aparece durante un canje o al pulsar Probar.')}`
     : t('OBS no está conectado. La primera vez, agrega la fuente con el programa abierto; después se conecta sola.');
@@ -79,6 +118,26 @@ function render(state) {
   for (const el of document.querySelectorAll('.val')) {
     el.textContent = config[el.dataset.for] + (el.dataset.for === 'fontSize' ? ' px' : ' %');
   }
+
+  const { alerts } = state;
+  if (document.activeElement !== $('alertsUrl') && !state.alertsError) $('alertsUrl').value = config.alertsUrl;
+  $('alertsStatus').textContent = state.alertsError || t(ALERTS[alerts.status]);
+  $('alertsMore').disabled = !config.alertsUrl;
+  $('alertsFirst').hidden = Boolean(config.alertsUrl);
+  document.querySelector('[data-key=alertsVolume]').disabled = !config.alertsSound;
+  $('alertsEdit').textContent = alerts.editing ? t('Guardar') : t('Mover o cambiar tamaño');
+  $('alertsEdit').classList.toggle('main', alerts.editing);
+  for (const el of document.querySelectorAll('#alertsEdit, [data-part], [data-place=alerts]')) el.disabled = !config.alertsOn;
+  $('alertsSite').disabled = !config.alertsUrl;
+  $('alertsObsUrl').textContent = state.alertsUrl;
+  $('alertsObsStatus').textContent = state.obsAlerts
+    ? t('OBS está conectado a las alertas.')
+    : t('OBS no está conectado a las alertas. La primera vez, agrega la fuente con el programa abierto.');
+  for (const el of document.querySelectorAll('[data-place]')) {
+    if (el !== document.activeElement) el.value = state.boxes[el.dataset.place][el.dataset.side];
+  }
+  $('alertsObsHelp').hidden = !config.alertsInObs;
+  $('alertsReload').disabled = !config.alertsOn && !config.alertsInObs;
 
   $('startWithWindows').checked = state.startsWithWindows;
   $('scriptFolder').textContent = state.obsScript.folder;
@@ -140,8 +199,14 @@ $('key').addEventListener('keydown', (e) => {
   call('config', { panicKey: key });
 });
 
-for (const id of ['hide', 'test', 'login', 'logout', 'rewards', 'console', 'checkUpdate', 'installUpdate', 'playSound', 'showObsScript']) $(id).addEventListener('click', () => call(id));
+for (const id of ['hide', 'test', 'login', 'logout', 'rewards', 'console', 'checkUpdate', 'installUpdate', 'playSound', 'showObsScript', 'alertsReload', 'alertsSite']) $(id).addEventListener('click', () => call(id));
 $('edit').addEventListener('click', () => call('edit', !current.editing));
+$('alertsEdit').addEventListener('click', () => call('alertsEdit', !current.alerts.editing));
+for (const el of document.querySelectorAll('[data-place]')) {
+  el.addEventListener('change', () => call('place', { target: el.dataset.place, [el.dataset.side]: el.value }));
+  el.addEventListener('blur', () => { if (current) render(current); });
+}
+$('alertsUrl').addEventListener('change', (e) => call('alertsLink', e.target.value));
 $('obsScript').addEventListener('click', async () => {
   await call('obsScript');
   $('obsScriptHelp').hidden = !current.obsScript.ready;
@@ -150,29 +215,34 @@ $('obsScript').addEventListener('click', async () => {
 });
 $('startWithWindows').addEventListener('change', (e) => call('startWithWindows', e.target.checked));
 $('soundOn').addEventListener('click', () => call('config', { soundOn: !current.config.soundOn }));
-const resetMenu = $('resetMenu');
-for (const button of resetMenu.querySelectorAll('[data-reset]')) {
-  button.addEventListener('click', () => {
-    resetMenu.open = false;
-    call(button.dataset.reset);
+for (const menu of document.querySelectorAll('.menu')) {
+  for (const button of menu.querySelectorAll('button')) {
+    button.addEventListener('click', () => {
+      menu.open = false;
+      const { reset, part } = button.dataset;
+      if (reset) call(reset);
+      else call('alertsReset', part);
+    });
+  }
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
   });
 }
-document.addEventListener('click', (e) => { if (!resetMenu.contains(e.target)) resetMenu.open = false; });
-resetMenu.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  resetMenu.open = false;
-  resetMenu.querySelector('summary').focus();
-});
-$('copy').addEventListener('click', async () => {
-  await call('copyUrl');
-  copied = true;
-  $('copy').textContent = t('Copiado');
-  setTimeout(() => {
-    copied = false;
-    $('copy').textContent = t('Copiar');
-  }, 1500);
-});
+for (const [id, action] of [['copy', 'copyUrl'], ['copyAlerts', 'copyAlertsUrl']]) {
+  $(id).addEventListener('click', () => {
+    copied.add(id);
+    call(action);
+    setTimeout(() => {
+      copied.delete(id);
+      render(current);
+    }, 1500);
+  });
+}
 
+arrange();
 window.app.onState(render);
 setInterval(tick, 500);
 call('state');

@@ -36,7 +36,7 @@ First, click **Connect to Twitch** and authorize with your channel account. The 
 ### Keep the chat always on your screen
 
 1. Check **Show on my monitor** and **Always show chat**.
-2. If you do not want the chat on stream, uncheck **Show in OBS** and leave **Hide chat from screenshots and recordings** checked.
+2. If you do not want the chat on stream, uncheck **Show in OBS** and leave **Hide from screenshots and recordings** checked.
 3. Click **Move or resize** to place it where it does not get in your way.
 
 You do not need to create a reward or use OBS.
@@ -48,6 +48,16 @@ You do not need to create a reward or use OBS.
 3. **To see it on your screen**, check “Show on my monitor”.
 4. **To show it on stream**, check “Show in OBS”. In OBS, add a Browser source with `http://127.0.0.1:4747/overlay` and the size of your canvas (for example, 1920 × 1080). The chat appears in the same place and size as on your screen. Do not move the source in OBS: use “Move or resize” in the program.
 5. Click **Test**. It does not spend points.
+
+### See your alerts while you play (optional)
+
+1. Under “Stream alerts”, paste the link to your Streamlabs, StreamElements or similar alerts. It is the same one you use in OBS.
+2. Click **Move or resize** to place them where they do not bother you, then **Save**. You can also type the position and size in pixels. The alert adapts to the window size.
+3. To test them, click **Open my alerts site** and send a test alert from there. The app cannot send them.
+
+To hear them, check **Hear on my PC** and set their volume, which does not change the stream's. If OBS captures your PC audio, the stream will hear them twice.
+
+For your viewers, keep the alerts source you already have in OBS. If you prefer to show or hide them from the app, check **Show in OBS** in that section and replace that source with the address shown. Their position and size on stream are always chosen in OBS.
 
 ## Everyday use
 
@@ -67,6 +77,7 @@ The program looks for new versions on GitHub when it opens and every 6 hours. If
 ## Privacy
 
 - Your settings and session are stored on your PC, in `%APPDATA%\PopChat Overlay`. The session is encrypted with your Windows user. Do not share that folder.
+- Your alerts link is private, and anyone who has it can see them. It is stored unencrypted in that folder, and the program only uses it to open the alerts page.
 - “Disconnect” deletes the session from your PC and revokes access on Twitch.
 - With 7TV and BTTV emotes turned on, the program queries those services with your channel's public ID.
 

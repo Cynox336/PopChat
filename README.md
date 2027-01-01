@@ -36,7 +36,7 @@ Primero, pulsa **Conectar con Twitch** y autoriza con la cuenta de tu canal. El 
 ### Ver el chat siempre en tu pantalla
 
 1. Marca **Mostrar en mi monitor** y **Chat siempre visible**.
-2. Si no quieres que el chat salga en el stream, desmarca **Mostrar en OBS** y deja marcado **Ocultar chat en capturas y grabaciones**.
+2. Si no quieres que el chat salga en el stream, desmarca **Mostrar en OBS** y deja marcado **Ocultar en capturas y grabaciones**.
 3. Pulsa **Mover o cambiar tamaño** para colocarlo donde no te moleste.
 
 No hace falta crear ninguna recompensa ni usar OBS.
@@ -48,6 +48,16 @@ No hace falta crear ninguna recompensa ni usar OBS.
 3. **Para verlo en tu pantalla**, marca «Mostrar en mi monitor».
 4. **Para mostrarlo en el stream**, marca «Mostrar en OBS». En OBS, agrega una Fuente de navegador con `http://127.0.0.1:4747/overlay` y el tamaño de tu lienzo (por ejemplo, 1920 × 1080). El chat sale en el mismo sitio y tamaño que en tu pantalla. No muevas la fuente en OBS: usa «Mover o cambiar tamaño» en el programa.
 5. Pulsa **Probar**. No gasta puntos.
+
+### Ver tus alertas mientras juegas (opcional)
+
+1. En «Alertas del stream», pega el enlace de tus alertas de Streamlabs, StreamElements o similares. Es el mismo que usas en OBS.
+2. Pulsa **Mover o cambiar tamaño** para colocarlas donde no te molesten y luego **Guardar**. También puedes escribir la posición y el tamaño en píxeles. La alerta se adapta al tamaño de la ventana.
+3. Para probarlas, pulsa **Abrir mi web de alertas** y envía una alerta de prueba desde allí. La app no puede enviarlas.
+
+Para oírlas, marca **Oír en mi PC** y ajusta su volumen, que no cambia el del stream. Si OBS captura el audio de tu PC, el stream las oirá dos veces.
+
+Para que las vean tus espectadores, deja en OBS la fuente de alertas que ya tengas. Si prefieres mostrarlas u ocultarlas desde la app, marca **Mostrar en OBS** en ese apartado y cambia esa fuente por la dirección que aparece. La posición y el tamaño en el stream se eligen siempre en OBS.
 
 ## Uso diario
 
@@ -67,6 +77,7 @@ El programa busca versiones nuevas en GitHub al abrirse y cada 6 horas. Si hay u
 ## Privacidad
 
 - Los ajustes y la sesión se guardan en tu PC, en `%APPDATA%\PopChat Overlay`. La sesión está cifrada con tu usuario de Windows. No compartas esa carpeta.
+- El enlace de tus alertas es privado, y quien lo tenga puede verlas. Se guarda sin cifrar en esa carpeta y el programa solo lo usa para abrir la página de alertas.
 - «Desconectar» borra la sesión de tu PC y anula el acceso en Twitch.
 - Con los emotes de 7TV y BTTV activados, el programa consulta esos servicios con el ID público de tu canal.
 
